@@ -1,0 +1,13 @@
+name = "MHA"
+defaultTargets = ["MHA"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+
+[[lean_lib]]
+name = "MHA"
