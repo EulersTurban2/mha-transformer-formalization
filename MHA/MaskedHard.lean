@@ -94,7 +94,31 @@ theorem head_apply (score : Vec d →ₗ[ℝ] Vec d →ₗ[ℝ] ℝ) (m : MaskKi
           (fun j => score (x i) (x j)) with
       | some j => value (x j)
       | none => 0 := by
-  sorry
+  -- The score bias of `head` is `0`, so the scores are `f_S(x_i, x_k)`.
+  have hscores : (head score m C value).scores x i = fun k => score (x i) (x k) := by
+    funext k
+    simp [AttentionHead.scores, head]
+  -- The unique-hard weights are `1` at the selected position and `0` elsewhere.
+  have hw : ∀ j, (head score m C value).weights x i j =
+      if Weighting.select C (Finset.univ.filter fun k => m.toMask.allows i k)
+          (fun k => score (x i) (x k)) = some j then 1 else 0 := by
+    intro j
+    (simp only [AttentionHead.weights, hscores]; rfl)
+
+  simp only [AttentionHead.apply, hw]
+  -- Case on whether a position is selected.
+  cases Weighting.select C (Finset.univ.filter fun k => m.toMask.allows i k)
+      (fun k => score (x i) (x k)) with
+  | none =>
+    simp
+  | some j₀ =>
+    -- Only the term `j = j₀` survives, and its weight is `1`.
+    rw [Finset.sum_eq_single j₀]
+    · simp [head]
+    · intro j _ hj
+      simp [Ne.symm hj]
+    · intro h
+      exact absurd (Finset.mem_univ j₀) h
 
 /-- On a masked hard-attention layer, the general layer map is equation (1):
 `c = att(x) + x`, `y_i = ffn(c_i) + c_i`. -/
@@ -102,7 +126,13 @@ theorem layer_apply (A : AttentionHead d) (ffn : FFN d) {n : ℕ} (x : Fin n →
     (layer A ffn).apply x =
       let c : Fin n → Vec d := fun i => A.apply x i + x i
       fun i => ffn.apply relu (c i) + c i := by
-  sorry
+  -- The one-head sum `[A.apply y i].sum` is `A.apply y i`.
+  have hatt : ∀ (y : Fin n → Vec d) (i : Fin n), (layer A ffn).attention y i = A.apply y i := by
+    intro y i
+    simp [Layer.attention, layer]
+  funext i
+  -- What remains (`act = relu`, every norm `id`) holds by unfolding.
+  (simp only [Layer.apply, hatt]; rfl)
 
 /-- On a masked hard-attention transformer, evaluation is
 `layer_k(⋯ layer_1(emb(w)) ⋯)`, with no position embedding or final normalization. -/
@@ -110,7 +140,13 @@ theorem transformer_eval (emb : α → Vec d) (layers : List (Layer d))
     (outWeight : Vec d →ₗ[ℝ] ℝ) (outBias : ℝ) {n : ℕ} (w : Fin n → α) :
     (transformer emb layers outWeight outBias).eval w =
       layers.foldl (fun (x : Fin n → Vec d) (L : Layer d) => L.apply x) (fun i => emb (w i)) := by
-  sorry
+  -- The position embedding is `0`, so the input embedding is `emb(w_i)`.
+  have hemb : (transformer emb layers outWeight outBias).embed w = fun i => emb (w i) := by
+    funext i
+    simp [Transformer.embed, transformer]
+  funext i
+  -- What remains (`finalNorm = id`) holds by unfolding.
+  simp only [Transformer.eval, hemb]; rfl
 
 end MaskedHard
 end MHA
