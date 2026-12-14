@@ -23,8 +23,6 @@ inductive Formula (α : Type*) where
   strictly between the current one and that one. -/
   | until (φ ψ : Formula α)
 
-/-! ## Semantics -/
-
 namespace Formula
 
 variable {α : Type*} [DecidableEq α] {n : ℕ}

@@ -1,0 +1,413 @@
+\documentclass{beamer}
+\graphicspath{{papers/}{../papers/}}
+\setbeamerfont{author}{family=\fontencoding{T1}\fontfamily{lmss}}
+% T1 shares the Eth glyph with Đ. Preserve Đ when copying the author's name.
+\ifdefined\pdfglyphtounicode
+  \pdfglyphtounicode{tfm:ec-lmss10/Eth}{0110}
+\fi
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+% Typeset the symbols used in the Lean excerpts with pdfLaTeX.
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{03C3}{\ensuremath{\sigma}}
+\DeclareUnicodeCharacter{03C6}{\ensuremath{\varphi}}
+\DeclareUnicodeCharacter{03C8}{\ensuremath{\psi}}
+\DeclareUnicodeCharacter{2115}{\ensuremath{\mathbb{N}}}
+\DeclareUnicodeCharacter{211D}{\ensuremath{\mathbb{R}}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\to}}
+\DeclareUnicodeCharacter{2097}{\ensuremath{_{\mathrm{l}}}}
+\DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+\DeclareUnicodeCharacter{2227}{\ensuremath{\land}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+
+\title{Formalising Masked-Hard Attention}
+\author{\texorpdfstring{%
+  Stefan Milenković\\
+  \href{mailto:stefan.milenkovic@epfl.ch}{\small stefan.milenkovic@epfl.ch}\\[0.8em]
+  Gordan Đurić\\
+  \href{mailto:gordan.duric@epfl.ch}{\small gordan.duric@epfl.ch}%
+}{Stefan Milenković and Gordan Đurić}}
+\date{}
+
+\begin{document}
+
+\begin{frame}[label=intro]
+  \titlepage
+\end{frame}
+
+\begin{frame}[label=term-transformer]{Transformer}
+  \begin{itemize}
+    \item A transformer processes a word by keeping one vector per position.
+    \item Each letter has an embedding. For $aab$, the letter vectors could be
+          $(1,0),(1,0),(0,1)$. A position embedding can also be added.
+    \item An attention head scores the allowed positions, turns the scores
+          into weights, and sums the weighted value vectors.
+    \item A feed-forward network updates each position separately.
+          Stacking layers repeats these steps.
+    \item Here, the transformer accepts a nonempty word when the output
+          score at its last position is at least zero.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=attention-and-position]{Attention, masked attention and positional embeddings}
+  Row $i$ of $X$ is the token embedding plus its positional embedding,
+  $x_i=e(w_i)+p_i$.
+
+  \medskip
+  \begin{tabular}{@{}ll@{}}
+    $Q=XW_Q$ & \textbf{Queries.} What each token looks for.\\
+    $K=XW_K$ & \textbf{Keys.} What each token can be matched on.\\
+    $V=XW_V$ & \textbf{Values.} What each token passes on.
+  \end{tabular}
+
+  \medskip
+  $W_Q$, $W_K$ and $W_V$ are learned projection matrices.
+  \[
+    \operatorname{Attention}(Q,K,V)
+    = \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+  \]
+  \[
+    \operatorname{MaskedAttention}(Q,K,V,M)
+    = \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)V
+  \]
+  $M_{ij}=0$ for allowed pairs and $-\infty$ for blocked pairs.
+\end{frame}
+
+\begin{frame}[plain,s,label=expressivity]
+  \vfill
+  \centering
+  \Large What is the expressivity of a transformer?\par
+  \vfill
+\end{frame}
+
+\begin{frame}[label=expressivity-context]{Language Recognition}
+  \centering
+  \includegraphics[page=1,trim=103bp 572bp 98bp 63bp,clip,width=.95\linewidth]{main.pdf}\par
+  \raggedright
+  \textbf{Main theorem.} Let $\Sigma$ be a finite alphabet and $L\subseteq\Sigma^+$
+  a language of nonempty words. Then $L$ is star-free if and only if
+  some masked hard-attention transformer in this model recognises $L$.
+  \begin{itemize}
+    \item In LLMs, transformers predict the next token. Here the output
+          at the last position determines whether to accept the word.
+    \item We formalise the single-head model in Lean. It uses strict
+          directional masks and no positional embeddings.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=term-mha]{Masked hard attention (MHA)}
+  \begin{itemize}
+    \item MHA is a transformer instance with one hard-attention head per
+          layer, a ReLU feed-forward network and no position embeddings.
+    \item The mask allows earlier positions, later positions, or all positions.
+          The first two masks exclude the current position.
+    \item The head returns the value at a highest-scoring allowed position.
+          A fixed leftmost or rightmost rule breaks ties.
+    \item If the mask leaves no allowed position, the head returns zero.
+    \item On $aab$, allow only earlier positions and give them equal scores.
+          At $b$, rightmost tie-breaking selects the second $a$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=term-rasp]{Restricted Access Sequence Processing (RASP)}
+  \begin{itemize}
+    \item RASP is a programming language for describing transformer
+          computations as operations on sequences.
+    \item A pointwise operation computes a value at each position.
+          On $aab$, testing for $a$ gives $(1,1,0)$.
+    \item A selector tells each position which values to read.
+          For example, position $i$ can select every $j \leq i$.
+    \item Aggregation averages the selected values. This gives the fraction
+          of $a$'s in each prefix of $aab$, namely $(1,1,2/3)$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=term-brasp]{Boolean RASP (B-RASP)}
+  \begin{itemize}
+    \item B-RASP restricts each instruction's output to one bit per position.
+    \item Letter tests supply the initial vectors. On $aab$,
+          $Q_a=(1,1,0)$ and $Q_b=(0,0,1)$.
+    \item Attention selects the leftmost or rightmost matching position
+          and uses a default value if none matches.
+    \item Read $Q_a$ at the rightmost earlier position, defaulting to zero.
+          This gives the previous-letter test $P=(0,1,1)$.
+    \item Pointwise AND gives $P\land Q_b=(0,0,1)$.
+          Its last bit accepts $aab$ because it ends in $ab$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=term-ltl]{Linear temporal logic (LTL)}
+  \begin{itemize}
+    \item A formula is true or false at a position in a word.
+          $Q_a$ tests the current letter. Boolean connectives combine tests.
+    \item $\varphi\mathbin{\mathrm{S}}\psi$ (since) needs a strictly earlier
+          position satisfying $\psi$, with $\varphi$ everywhere in between.
+    \item $\varphi\mathbin{\mathrm{U}}\psi$ (until) uses the same condition
+          with a strictly later witness.
+    \item In $\bot\mathbin{\mathrm{S}}Q_a$, the always-false $\bot$ forces
+          the witness to be adjacent. The preceding letter must be $a$.
+    \item At the last position, $Q_b\land(\bot\mathbin{\mathrm{S}}Q_a)$
+          accepts exactly the words ending in $ab$, including $aab$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=term-star-free]{Star-free languages}
+  \begin{itemize}
+    \item A language is a set of words over an alphabet $\Sigma$.
+          The basic star-free languages are $\varnothing$, $\{\varepsilon\}$
+          and each $\{a\}$, where $\varepsilon$ is the empty word.
+    \item Union accepts words in either language. Concatenation $KL$
+          accepts words $uv$ with $u\in K$ and $v\in L$.
+    \item Complement is taken inside $\Sigma^*$, the set of all finite words.
+    \item A language is star-free if a finite expression using just these
+          base languages and operations defines it.
+    \item Words ending in $ab$ form $\varnothing^{c}\{a\}\{b\}$.
+          The prefix can be any word because $\varnothing^{c}=\Sigma^*$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=specifications]{Five specifications in Lean}
+  \begin{enumerate}
+    \item \textbf{Transformer.} Specify embeddings, attention heads, layers and output.
+    \item \textbf{MHA.} Instantiate the transformer with masked hard attention and zero position embeddings.
+    \item \textbf{B-RASP.} Compute Boolean vectors with pointwise operations and attention.
+    \item \textbf{LTL.} Evaluate letter tests, Boolean connectives, and strict \emph{since} and \emph{until}.
+    \item \textbf{Star-free languages.} Start with $\varnothing$, $\{\varepsilon\}$ and $\{a\}$. Close under union, concatenation and complement.
+  \end{enumerate}
+\end{frame}
+
+% MHA/Transformer.lean
+\begin{frame}[fragile,label=spec-transformer]{Transformer specification}
+  \small
+\begin{verbatim}
+structure Transformer (α : Type*) (d : ℕ) where
+  emb       : α → Vec d
+  pos       : (n : ℕ) → Fin n → Vec d := fun _ _ => 0
+  layers    : List (Layer d)
+  finalNorm : Vec d → Vec d := id
+  outWeight : Vec d →ₗ[ℝ] ℝ
+  outBias   : ℝ
+\end{verbatim}
+  \begin{itemize}
+    \item On a word $w$ of length $n$, start with
+          $x_i=\mathtt{emb}(w_i)+\mathtt{pos}(n,i)$ in $\mathbb R^d$.
+    \item Apply the layers in list order, then apply \texttt{finalNorm} to get $y_i$.
+    \item Accept iff $n>0$ and $\mathtt{outWeight}(y_{n-1})+\mathtt{outBias}\geq 0$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=spec-layer]{A transformer layer}
+  \begin{itemize}
+    \item Each \texttt{AttentionHead} has a mask, a bilinear score $S$,
+          a positional bias $b_n$, a weighting rule $W$ and a linear value map $V$.
+    \item For query $i$, let $U_i$ be the allowed keys. The head computes
+          \[
+            s_{ij}=S(x_i,x_j)+b_n(i,j),\qquad
+            A(x)_i=\sum_j W(U_i,s_{i\cdot})_j\,V(x_j).
+          \]
+    \item \texttt{Layer.attention} sums the outputs of its heads.
+    \item \texttt{Layer.apply} adds the attention result to the input,
+          then adds the feed-forward result to that intermediate vector.
+          Each sublayer has a pre- and a post-normalisation.
+    \item The feed-forward map is $z\mapsto W_2\,f(W_1z+b_1)+b_2$.
+  \end{itemize}
+\end{frame}
+
+% MHA/MaskedHard.lean, namespace MHA.MaskedHard
+\begin{frame}[fragile,label=spec-mha]{MHA as an instance of the transformer specification}
+  \small
+\begin{verbatim}
+def transformer (emb : α → Vec d)
+    (layers : List (Layer d)) (outWeight : Vec d →ₗ[ℝ] ℝ)
+    (outBias : ℝ) : Transformer α d
+\end{verbatim}
+  \begin{itemize}
+    \item \texttt{MaskedHard.transformer} uses zero position embeddings.
+          All normalisations in the masked hard-attention model are the identity.
+    \item \texttt{IsTransformer} requires one masked hard-attention head and a ReLU feed-forward network per layer.
+    \item Allowed keys are all $j$, only $j<i$, or only $j>i$.
+          Maximise the bilinear score and take the leftmost or rightmost maximiser.
+    \item Return $V(x_j)$ at the selected key, or zero if no key is allowed.
+    \item One layer computes $c_i=x_i+A(x)_i$, then $y_i=c_i+\mathrm{FFN}(c_i)$.
+  \end{itemize}
+\begin{verbatim}
+def Recognizable (L : Set (List α)) : Prop :=
+  ∃ (d : ℕ) (T : Transformer α d),
+    IsTransformer T ∧ T.Recognizes L
+\end{verbatim}
+\end{frame}
+
+% MHA/BRASP.lean, namespace MHA.BRASP
+\begin{frame}[fragile,label=spec-brasp]{B-RASP specification}
+  \small
+\begin{verbatim}
+inductive Op (α : Type*) where
+  | pointwise (R : BExpr (Ref α))
+  | attend (dir : Direction) (M : Mask)
+      (S V : BExpr (Side × Ref α)) (D : BExpr (Ref α))
+
+structure Program (α : Type*) where
+  ops : List (Op α)
+  output : Ref α
+\end{verbatim}
+  \begin{itemize}
+    \item A reference reads a letter test or a computed vector.
+          Each operation appends one Boolean vector.
+    \item \texttt{pointwise} evaluates $R(i)$. For \texttt{attend}, take the first or last
+          $j$ satisfying $M(i,j)\land S(i,j)$. Return $V(i,j)$, or $D(i)$ if none exists.
+    \item Accept iff the word is nonempty and \texttt{output} is true at its last position.
+  \end{itemize}
+\end{frame}
+
+% MHA/LTL.lean, namespace MHA.LTL
+\begin{frame}[fragile,label=spec-ltl]{LTL specification}
+  \small
+\begin{verbatim}
+inductive Formula (α : Type*) where
+  | letter (σ : α)
+  | and (φ ψ : Formula α)
+  | or (φ ψ : Formula α)
+  | not (φ : Formula α)
+  | since (φ ψ : Formula α)
+  | until (φ ψ : Formula α)
+\end{verbatim}
+  \begin{itemize}
+    \item \texttt{letter} tests $w_i=\sigma$. The Boolean cases act at $i$.
+    \item \texttt{since} needs a witness $j<i$ for $\psi$ and $\varphi$ at each $j<k<i$.
+    \item \texttt{until} needs a witness $i<j$ for $\psi$ and $\varphi$ at each $i<k<j$.
+    \item $\varphi.\mathtt{language}$ contains the nonempty words where $\varphi$ holds
+          at the last position. \texttt{Definable} means some formula defines $L$.
+  \end{itemize}
+\end{frame}
+
+% MHA/StarFree.lean
+\begin{frame}[fragile,label=spec-star-free]{Star-free language specification}
+\begin{verbatim}
+inductive IsStarFree : Set (List α) → Prop
+\end{verbatim}
+  \begin{itemize}
+    \item Three constructors supply the base languages.\\[0.4em]
+          \begin{tabular}{@{}ll}
+            \texttt{empty}   & $\varnothing$ \\
+            \texttt{epsilon} & $\{\varepsilon\}$ \\
+            \texttt{letter}  & $\{a\}$ for each letter $a$
+          \end{tabular}
+    \item From star-free $K$ and $L$, the other constructors give\\[0.4em]
+          \begin{tabular}{@{}ll}
+            \texttt{union}  & $K\cup L$ \\
+            \texttt{concat} & $\{uv\mid u\in K,\ v\in L\}$ \\
+            \texttt{compl}  & $\Sigma^*\setminus K$ \quad (uses $K$ alone)
+          \end{tabular}
+    \item Induction on \texttt{IsStarFree} gives one case per constructor.
+  \end{itemize}
+\end{frame}
+
+% Planned translations follow Yang, Chiang and Angluin (2024), Sections 3.4 and 4.2.
+\begin{frame}[label=strategy]{Proof strategy}
+  \[
+    \mathrm{MHA} \;\longleftrightarrow\; \text{B-RASP}
+    \;\longleftrightarrow\; \mathrm{LTL}
+    \;\longleftrightarrow\; \text{star-free}
+  \]
+  Each arrow means that both models recognise or define exactly the same languages.
+  \begin{itemize}
+    \item Work with nonempty words over a finite nonempty alphabet.
+    \item Encode each MHA layer's finite set of activations in B-RASP.
+    \item Translate each B-RASP vector into an LTL formula.
+    \item Conversely, compute each LTL subformula with a B-RASP vector.
+    \item Compile each B-RASP operation into transformer layers.
+    \item Prove each translation preserves acceptance at the last position.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=intuition-mha-brasp]{Why MHA and B-RASP recognise the same languages}
+  \textbf{MHA $\to$ B-RASP}
+  \begin{itemize}
+    \item Start with finitely many letter embeddings. Each layer combines
+          the current vector with the value at one selected position, or zero.
+    \item Only finitely many vectors and scores can arise at each layer,
+          even as words grow longer. B-RASP encodes them in bits, finds the
+          highest score and applies the same tie-break.
+  \end{itemize}
+  \medskip
+  \textbf{B-RASP $\to$ MHA}
+  \begin{itemize}
+    \item Store each program bit $P_t(i)$ in coordinate $t$ at position $i$.
+          A ReLU feed-forward network computes the pointwise Boolean operations.
+    \item Give matching keys score $1$ and other keys score $0$. The head
+          selects the first or last match. The layers return the default if none matches.
+  \end{itemize}
+  \medskip
+  {\footnotesize Yang, Chiang and Angluin (2024), \S4.2, Theorems 3--4 and Appendix C.}
+\end{frame}
+
+\begin{frame}[label=intuition-brasp-ltl]{Why B-RASP and LTL agree at every position}
+  \textbf{B-RASP $\to$ LTL}
+  \begin{itemize}
+    \item Give each computed vector a formula. Rewrite attention so its
+          match and value tests at a candidate $j$ depend only on $j$.
+    \item For the rightmost earlier match, \emph{since} says that a match
+          supplied a true value and no match occurred between it and $i$.
+          If no earlier match exists, use the default at $i$.
+  \end{itemize}
+  \medskip
+  \textbf{LTL $\to$ B-RASP}
+  \begin{itemize}
+    \item Give each subformula a bit. For $\varphi\mathbin{\mathrm{S}}\psi$,
+          find the nearest earlier position satisfying $\psi\lor\neg\varphi$.
+    \item Return its $\psi$ bit, or $0$ if none exists. A nearer failure of
+          $\varphi$ blocks any older witness. For \emph{until}, look to the right.
+  \end{itemize}
+  \medskip
+  {\footnotesize Yang, Chiang and Angluin (2024), \S3.4, Thms.\ 1--2 and App.\ B.3--B.4.}
+\end{frame}
+
+\begin{frame}[label=intuition-ltl-star-free]{Why LTL and star-free languages coincide}
+  \begin{itemize}
+    \item On nonempty words, both capture first-order logic on ordered,
+          letter-labelled positions. The paper uses this classical result.
+    \item \textbf{LTL.} Over $\Sigma=\{a,b,\#\}$, evaluate
+          $Q_{\#}\land(Q_b\mathbin{\mathrm{S}}Q_{\#})$ at the last position.
+          The word ends in $\#$, with an earlier $\#$ and only $b$'s between them.
+    \item \textbf{Star-free.} Let $U=\varnothing^c$ be all words.
+          The words containing only $b$'s, including $\varepsilon$, form
+          \[
+            B=\bigl(U\{a\}U \,\cup\, U\{\#\}U\bigr)^c .
+          \]
+    \item The language is $U\{\#\}B\{\#\}$. Cut just before the witness
+          for \emph{since} to get this factorisation. In reverse, the $\#$
+          just before the $B$ block supplies the witness.
+  \end{itemize}
+  \medskip
+  {\footnotesize Yang, Chiang and Angluin (2024), \S2.1 (Kamp, 1968) and \S3.4, formula $\varphi_2$.}
+\end{frame}
+
+\begin{frame}[label=expressivity-figure]{How masking, depth and position affect expressivity}
+  \centering
+  \includegraphics[page=2,trim=140bp 541bp 139bp 70bp,clip,width=\linewidth]{main.pdf}\par
+  \medskip
+  {\small $\leftrightarrow$ same language class \qquad $\to$ strict inclusion\par}
+  {\footnotesize PE = positional embedding. Figure 1, Yang, Chiang and Angluin (2024).\par}
+\end{frame}
+
+\begin{frame}[label=next-steps]{Next steps}
+  \begin{itemize}
+    \item Finish the star-free $\to$ LTL proof by showing that LTL-definable
+          languages are closed under concatenation.
+    \item Translate between LTL and B-RASP in both directions and prove
+          that the translations agree at every position.
+    \item Compile B-RASP programs into MHA layers and simulate MHA layers in B-RASP.
+    \item Combine the equivalences to prove the language recognition theorem in Lean.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[plain,s,label=closing]
+  \vfill
+  \centering
+  {\Large Thank you for your attention!\par}
+  \medskip
+  {\Large Questions?\par}
+  \vfill
+\end{frame}
+
+\end{document}
