@@ -32,7 +32,7 @@
 
 \begin{document}
 
-\title{Formalizing the Expressivity of Masked-Hard Attention Transformers}
+\title{Formalizing the Expressivity of Masked Hard-Attention Transformers}
 \author{\texorpdfstring{%
   Gordan Đurić\\
   \href{mailto:gordan.duric@epfl.ch}{\small gordan.duric@epfl.ch}\\[0.8em]
@@ -70,7 +70,7 @@
 \begin{frame}{\secname}
     
     \begin{itemize}
-        \item    We define the expressive power of a transformer to be the the set of all inputs for which the output of the transformer is \texttt{ACCEPT}. 
+        \item We define the expressive power of a transformer to be the set of all inputs for which the output of the transformer is \texttt{ACCEPT}. 
         \item Transformer will output \texttt{ACCEPT} if on the last output layer we have all positive coordinates.
     \end{itemize}
 
@@ -87,7 +87,7 @@
     \end{figure}
 \end{frame}
 
-\begin{frame}{Masked-Hard Attention transformer (MHA)}
+\begin{frame}{Masked Hard-Attention transformer (MHA)}
     \begin{itemize}
         \item Masking - reducing the influence of other tokens on the scoring
         \pause
@@ -104,13 +104,13 @@
                 }]
             \node[visible on=<1->] (mha)                    {MHA};
             \node[visible on=<3->] (brasp) [below=of mha]   {B-RASP};
-            \node[visible on=<5->] (ltl)   [right=of brasp] {Linear Temporal Logic (LTL)};
-            \node[visible on=<{1,4-}>] (sf)    [above=of ltl]   {star-free};
+            \node[visible on=<4->] (ltl)   [right=of brasp] {Linear Temporal Logic (LTL)};
+            \node[visible on=<{1-}>] (sf)    [above=of ltl]   {star-free};
 
-            \draw<1>[equiv] (mha) -- (sf);
+            \draw<1>[equiv, shorten <=37.3pt, shorten >=37.3pt] (mha) -- (sf);
             \draw<3->[equiv] (mha) -- (brasp);
-            \draw<5->[equiv] (sf) -- (ltl);
-            \draw<6->[equiv] (brasp) -- (ltl);
+            \draw<4->[equiv] (sf) -- (ltl);
+            \draw<5->[equiv] (brasp) -- (ltl);
         \end{tikzpicture}
     \end{center}
 \end{frame}
@@ -134,7 +134,7 @@
     Two types of operations:
     \begin{itemize}
         \item \textit{position-wise}
-        \item \textit{attention operator}
+        \item \textit{attention}
         \begin{align*}
             P_{t+1}(i) &:= {\blacktriangleleft}_j\, [M(i,j), S(i,j)]\; V(i,j) : D(i) \\
             P_{t+1}(i) &:= {\blacktriangleright}_j\, [M(i,j), S(i,j)]\; V(i,j) : D(i)
@@ -166,7 +166,7 @@
     $f$ : \textsf{Formula} ::=
     | $0$ : false constant
     | $1$ : true constant
-    | $Q_\sigma$ : a vector dedicated to $\sigma \in \Sigma$
+    | $Q_\sigma$ : current symbol is $\sigma \in \Sigma$
     | $f \land f$
     | $f \lor f$
     | $\neg f$
@@ -180,7 +180,7 @@
 \section{Road map}
 
 \begin{frame}{\secname}
-    Specifications in Lean of:
+    Lean specifications of:
     \begin{enumerate}
         \item Transformer -- general case
         \begin{itemize}
@@ -221,6 +221,15 @@
             \bottomrule
         \end{tabular}
     \end{center}
+\end{frame}
+
+\begin{frame}[plain,s,label=closing]
+  \vfill
+  \centering
+  {\Large Thank you for your (masked hard) attention!\par}
+  \medskip
+  {\Large Questions?\par}
+  \vfill
 \end{frame}
 
 \end{document}
