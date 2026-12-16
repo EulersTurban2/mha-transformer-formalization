@@ -4,7 +4,14 @@ namespace BRASP
 
 /- α is the used alphabet -/
 
-def MType := Nat → Nat → Bool
+inductive MType
+  | none | past | future
+  deriving DecidableEq, Repr
+def MType.eval : MType → Nat → Nat → Bool
+  | .none => fun _ _ => true
+  | .past => fun i j => j < i
+  | .future => fun i j => i < j
+
 def SType := List Bool → List Bool → Bool
 def VType := List Bool → List Bool → Bool
 def DType := List Bool → Bool
@@ -31,7 +38,7 @@ def posOp {n : Nat} (E : List Bool → Bool) (C : List (Vector Bool n))
 def minAttOp {n : Nat} (M : MType) (S : SType) (V : VType) (D : DType)
     (C : List (Vector Bool n)) (i : Fin n) : Bool :=
   let m := (Finset.univ.filter
-    (fun j : Fin n => M i j ∧ S (column C i) (column C j))
+    (fun j : Fin n => M.eval i j ∧ S (column C i) (column C j))
   ).min
   match m with
   | ⊤ => D (column C i)
@@ -41,7 +48,7 @@ def minAttOp {n : Nat} (M : MType) (S : SType) (V : VType) (D : DType)
 def maxAttOp {n : Nat} (M : MType) (S : SType) (V : VType) (D : DType)
     (C : List (Vector Bool n)) (i : Fin n) : Bool :=
   let m := (Finset.univ.filter
-    (fun j : Fin n => M i j ∧ S (column C i) (column C j))
+    (fun j : Fin n => M.eval i j ∧ S (column C i) (column C j))
   ).max
   match m with
   | ⊥ => D (column C i)
@@ -60,7 +67,7 @@ def Exec {α : Type} [FinEnum α] (w : List α) (P : Program)
     | .min M S V D => Vector.ofFn (minAttOp M S V D q) :: q
     | .max M S V D => Vector.ofFn (maxAttOp M S V D q) :: q
 
-/- We fix the first element of the last generated vector as the dedicated
+/- We fix the last element of the last generated vector as the dedicated
 acceptance bit. -/
 def Acc {α : Type} [FinEnum α] (w : List α) (P : Program) : Bool :=
   match (Exec w P).head? with
