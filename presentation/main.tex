@@ -49,7 +49,16 @@
 \section{Transformer}
 
 \begin{frame}{\secname}
-    Introducing the transformer architecture.
+    \begin{itemize}
+        \item The computational mechanism for predictive power in LLMs
+        \item It predicts the next token given a context
+        \item Attention mechanism
+    \end{itemize}
+
+\begin{center}
+    $P(\theta_1,\theta_2,\dots,\theta_n) = P(\theta_1) P(\theta_2 | \theta_1 )\dots P(\theta_n | \theta_1, \theta_2,\dots, \theta_{n-1})$
+\end{center}
+
 \end{frame}
 
 \begin{frame}
@@ -59,8 +68,14 @@
 \end{frame}
 
 \begin{frame}{\secname}
-    Expressive power of a transformer
-    $$\{w \mid condition\}$$
+    
+    \begin{itemize}
+        \item    We define the expressive power of a transformer to be the the set of all inputs for which the output of the transformer is \texttt{ACCEPT}. 
+        \item Transformer will output \texttt{ACCEPT} if on the last output layer we have all positive coordinates.
+    \end{itemize}
+
+    
+    
 \end{frame}
 
 % Project goal
@@ -74,9 +89,9 @@
 
 \begin{frame}{Masked-Hard Attention transformer (MHA)}
     \begin{itemize}
-        \item Mask
+        \item Masking - reducing the influence of other tokens on the scoring
         \pause
-        \item Hard-attention
+        \item Hard-attention - the scoring function is attenuating to the one with the highest possible score
         \pause
         \item Masked Hard-attention
     \end{itemize}
