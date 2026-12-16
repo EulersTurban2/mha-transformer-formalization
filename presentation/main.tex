@@ -1,0 +1,161 @@
+\documentclass{beamer}
+
+\setbeamertemplate{footline}[page number]
+\setbeamertemplate{page number in head/foot}[framenumber]
+
+\usepackage{graphicx}
+\graphicspath{ {./images/} }
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, overlay-beamer-styles, positioning}
+
+\usepackage{amssymb}
+
+% For BNF
+\usepackage{simplebnf}
+
+\begin{document}
+
+\title{Formaling Masked-Hard Attention}
+\author{\texorpdfstring{%
+  Gordan Đurić\\
+  \href{mailto:gordan.duric@epfl.ch}{\small gordan.duric@epfl.ch}\\[0.8em]
+  Stefan Milenković\\
+  \href{mailto:stefan.milenkovic@epfl.ch}{\small stefan.milenkovic@epfl.ch}%
+}{Gordan Đurić and Stefan Milenković}}
+\date{17/12/2026}
+
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% Transformer
+\section{Transformer}
+
+\begin{frame}{\secname}
+    Introducing the transformer architecture.
+\end{frame}
+
+\begin{frame}
+    \center
+    \Large
+    What is the expressivity of a transformer?
+\end{frame}
+
+% Project goal
+\section{Project goal}
+
+\begin{frame}{\secname}
+    \begin{figure}
+        \includegraphics[width=\textwidth]{mha-paper}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{Masked-Hard Attention transformer}
+    Description of masked-hard attention transformers.
+\end{frame}
+
+\begin{frame}{\secname}
+    \begin{center}
+        \begin{tikzpicture}[node distance=1.5cm, equiv/.style={
+                    Implies-Implies, double distance=3pt, shorten <=5pt, shorten >=5pt
+                }]
+            \node[visible on=<1->] (mha)                    {MHA};
+            \node[visible on=<3->] (brasp) [below=of mha]   {B-RASP};
+            \node[visible on=<5->] (ltl)   [right=of brasp] {LTL};
+            \node[visible on=<{1,4-}>] (sf)    [above=of ltl]   {star-free};
+
+            \draw<1>[equiv] (mha) -- (sf);
+            \draw<3->[equiv] (mha) -- (brasp);
+            \draw<5->[equiv] (sf) -- (ltl);
+            \draw<6->[equiv] (brasp) -- (ltl);
+        \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+% B-RASP
+\section{Boolean RASP (B-RASP)}
+
+\begin{frame}{\secname}
+    \begin{itemize}
+        \item Special case of the RASP programming language (\textit{Restricted
+        Access Sequence Processing Language})
+    \end{itemize}
+    \begin{figure}
+        \includegraphics[width=\textwidth]{rasp-paper}
+    \end{figure}
+        % \vspace{1cm}
+    \includegraphics[width=0.5\textwidth]{rasp-paper-affiliations}
+\end{frame}
+
+\begin{frame}{\secname}
+    Two types of operations:
+    \begin{itemize}
+        \item \textit{position-wise}
+        \item \textit{attention operator}
+    \end{itemize}
+\end{frame}
+
+% Star-Free Languages
+\section{Star-Free Languages}
+
+\begin{frame}{\secname}
+    \begin{itemize}
+        \item Subset of regular languages that are constructed from:
+        \begin{itemize}
+            \item $\emptyset$, $\{\varepsilon\}$, $\{a\}$ for all $a$ in the
+            alphabet $\Sigma$
+            \item union
+            \item concatenation
+            \item complement (with respect to $\Sigma^{*}$)
+        \end{itemize}
+    \end{itemize}
+\end{frame}
+
+% Linear Temporal Logic
+\section{Linear Temporal Logic (LTL)}
+
+\begin{frame}{\secname}
+    \begin{bnf}
+    $f$ : \textsf{Formula} ::=
+    | $0$ : false constant
+    | $1$ : false constant
+    | $Q_\sigma$ : a vector dedicated to $\sigma \in \Sigma$
+    | $f \land f$
+    | $f \lor f$
+    | $\neg f$
+    | $f$ \textbf{since} $f$
+    | $f$ \textbf{until} $f$
+    ;;
+    \end{bnf}
+\end{frame}
+
+% Road map
+\section{Road map}
+
+\begin{frame}{\secname}
+    Specifications in Lean of:
+    \begin{enumerate}
+        \item Transformer -- general case
+        \begin{itemize}
+            \item MHA -- an instance of the general case
+        \end{itemize}
+        \item B-RASP
+        \item LTL
+        \item Star-free languages
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{Main contribution}
+    \begin{figure}
+        \includegraphics[width=\textwidth]{front-overview}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{Potential additions}
+    \begin{figure}
+        \includegraphics[width=\textwidth]{full-overview}
+    \end{figure}
+\end{frame}
+
+\end{document}
