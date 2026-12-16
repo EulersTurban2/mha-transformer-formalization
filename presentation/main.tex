@@ -14,9 +14,25 @@
 % For BNF
 \usepackage{simplebnf}
 
+% For tables
+\usepackage{booktabs}
+
+% Status indicators (filled / half-filled / empty circle)
+\newcommand{\statusdone}{%
+  \tikz[baseline=-0.6ex]{\fill[green!55!black] (0,0) circle (0.8ex);}%
+  ~\textcolor{green!55!black}{done}}
+\newcommand{\statuspartial}{%
+  \tikz[baseline=-0.6ex]{%
+    \fill[orange] (0,0) -- (90:0.8ex) arc[start angle=90, end angle=270, radius=0.8ex] -- cycle;
+    \draw[orange, thick] (0,0) circle (0.8ex);}%
+  ~\textcolor{orange}{in progress}}
+\newcommand{\statustodo}{%
+  \tikz[baseline=-0.6ex]{\draw[gray, thick] (0,0) circle (0.8ex);}%
+  ~\textcolor{gray}{todo}}
+
 \begin{document}
 
-\title{Formaling Masked-Hard Attention}
+\title{Formalizing the Expressivity of Masked-Hard Attention Transformers}
 \author{\texorpdfstring{%
   Gordan Đurić\\
   \href{mailto:gordan.duric@epfl.ch}{\small gordan.duric@epfl.ch}\\[0.8em]
@@ -42,6 +58,11 @@
     What is the expressivity of a transformer?
 \end{frame}
 
+\begin{frame}{\secname}
+    Expressive power of a transformer
+    $$\{w \mid condition\}$$
+\end{frame}
+
 % Project goal
 \section{Project goal}
 
@@ -51,18 +72,24 @@
     \end{figure}
 \end{frame}
 
-\begin{frame}{Masked-Hard Attention transformer}
-    Description of masked-hard attention transformers.
+\begin{frame}{Masked-Hard Attention transformer (MHA)}
+    \begin{itemize}
+        \item Mask
+        \pause
+        \item Hard-attention
+        \pause
+        \item Masked Hard-attention
+    \end{itemize}
 \end{frame}
 
 \begin{frame}{\secname}
     \begin{center}
         \begin{tikzpicture}[node distance=1.5cm, equiv/.style={
-                    Implies-Implies, double distance=3pt, shorten <=5pt, shorten >=5pt
+                    Implies-Implies, double distance=3pt, shorten <=10pt, shorten >=10pt
                 }]
             \node[visible on=<1->] (mha)                    {MHA};
             \node[visible on=<3->] (brasp) [below=of mha]   {B-RASP};
-            \node[visible on=<5->] (ltl)   [right=of brasp] {LTL};
+            \node[visible on=<5->] (ltl)   [right=of brasp] {Linear Temporal Logic (LTL)};
             \node[visible on=<{1,4-}>] (sf)    [above=of ltl]   {star-free};
 
             \draw<1>[equiv] (mha) -- (sf);
@@ -93,6 +120,10 @@
     \begin{itemize}
         \item \textit{position-wise}
         \item \textit{attention operator}
+        \begin{align*}
+            P_{t+1}(i) &:= {\blacktriangleleft}_j\, [M(i,j), S(i,j)]\; V(i,j) : D(i) \\
+            P_{t+1}(i) &:= {\blacktriangleright}_j\, [M(i,j), S(i,j)]\; V(i,j) : D(i)
+        \end{align*}
     \end{itemize}
 \end{frame}
 
@@ -119,7 +150,7 @@
     \begin{bnf}
     $f$ : \textsf{Formula} ::=
     | $0$ : false constant
-    | $1$ : false constant
+    | $1$ : true constant
     | $Q_\sigma$ : a vector dedicated to $\sigma \in \Sigma$
     | $f \land f$
     | $f \lor f$
@@ -156,6 +187,25 @@
     \begin{figure}
         \includegraphics[width=\textwidth]{full-overview}
     \end{figure}
+\end{frame}
+
+\section{Status}
+
+\begin{frame}{\secname}
+    \begin{center}
+        \renewcommand{\arraystretch}{1.4}
+        \begin{tabular}{r l l}
+            \toprule
+            & \textbf{Step} & \textbf{Status} \\
+            \midrule
+            1. & Specifications         & \statusdone \\
+            2. & Star-free $\iff$ LTL   & \statuspartial \\
+            3. & LTL $\iff$ B-RASP      & \statustodo \\
+            4. & B-RASP $\iff$ MHA      & \statustodo \\
+            5. & Potential additions    & \statustodo \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
 \end{frame}
 
 \end{document}
